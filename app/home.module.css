@@ -1,0 +1,162 @@
+.page {
+  --paper: #fdfdfc;
+  --ink: #161615;
+  min-height: 100vh;
+  background: var(--paper);
+  color: var(--ink);
+  font-family: var(--diary-font);
+}
+.cover {
+  --edge: clamp(17px, 3.1vw, 44px);
+  position: relative;
+  isolation: isolate;
+  min-height: 960px;
+  min-height: max(885px, 100svh);
+  padding: 1px var(--edge) 95px;
+}
+.cover::before {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  content: "";
+  pointer-events: none;
+  opacity: .29;
+  background: radial-gradient(ellipse at 48% 36%, transparent 25%, #7771 100%);
+}
+.cover::after {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  content: "";
+  pointer-events: none;
+  opacity: .12;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='145' height='145' viewBox='0 0 145 145'%3E%3Cfilter id='p'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.69' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23p)' opacity='.23'/%3E%3C/svg%3E");
+}
+.imprint {
+  position: absolute;
+  top: 9px;
+  left: var(--edge);
+  font-size: 11px;
+  line-height: 1;
+}
+.imprint a, .folio a { display: inline-flex; align-items: center; min-height: 44px; }
+.imprint a:hover, .folio a:hover, .footer a:hover, .footer button:hover { text-decoration: underline; text-underline-offset: 3px; }
+.portrait {
+  position: relative;
+  overflow: hidden;
+  width: clamp(123px, 22vw, 172px);
+  aspect-ratio: 3 / 4;
+  margin: clamp(105px, 14.6svh, 151px) auto 0;
+  border: 1px solid #494949;
+  background: #e0e0df;
+  box-shadow: 2px 3px 5px #0003;
+}
+.portrait img {
+  object-fit: contain;
+}
+.folio {
+  position: absolute;
+  left: var(--edge);
+  right: var(--edge);
+  top: clamp(352px, 45.2svh, 459px);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 11px;
+  line-height: 1;
+}
+.note {
+  width: min(100%, 315px);
+  margin: clamp(247px, 29svh, 310px) auto 0;
+  text-align: center;
+}
+.note h1 {
+  margin: 0;
+  color: #151515;
+  font-size: clamp(24px, 3.1vw, 30px);
+  font-weight: 400;
+  line-height: .91;
+  letter-spacing: -.035em;
+}
+.note h1 span { display: block; }
+.note blockquote {
+  max-width: 33ch;
+  margin: 34px auto 0;
+  font-size: 13px;
+  line-height: 1.23;
+}
+.note cite { display: block; margin-top: 12px; font-style: normal; }
+.archive {
+  max-width: 900px;
+  padding: 25px clamp(9px, 1.5vw, 20px) 70px;
+  margin: 0 auto;
+  scroll-margin-top: 15px;
+}
+.archiveHeader {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  margin-bottom: 12px;
+  font-size: 11px;
+}
+.archiveHeader h2 { font: inherit; }
+.grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 2px; }
+.tile {
+  display: block;
+  position: relative;
+  aspect-ratio: 2 / 3;
+  background: #ededec;
+}
+.tile img { object-fit: cover; }
+.tile:focus-visible { z-index: 1; }
+.notice { padding: 18px 0; font-size: 13px; }
+.notice button { text-decoration: underline; }
+.footer {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 16px;
+  padding-top: 13px;
+  font-size: 11px;
+}
+.sound { display: flex; flex-wrap: wrap; align-items: center; gap: 0 18px; }
+.footer :is(button, a) { min-height: 44px; }
+.footer a { display: inline-flex; align-items: center; }
+.sound button:disabled { opacity: .5; }
+.page :is(a,button,summary):focus-visible { outline: 1px solid currentColor; outline-offset: 3px; }
+.viewer {
+  display: none;
+  position: fixed;
+  inset: 0;
+  margin: auto;
+  max-width: none;
+  max-height: none;
+  width: 100%;
+  height: 100%;
+  padding: clamp(10px, 3vw, 26px);
+  background: #171717;
+  color: #f5f5f5;
+  overflow: auto;
+  font-size: 12px;
+}
+.viewer[open] { display: grid; place-items: center; }
+.viewer::backdrop { background: #171717; }
+.viewerContent { width: min(100%, 900px); }
+.viewerBar, .viewerControls { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.viewerBar button, .viewerControls button, .viewerAdmin summary { min-height: 44px; display: flex; gap: 8px; align-items: center; }
+.viewerControls button:disabled { opacity: .44; }
+.viewerImage { height: min(70vh, 780px); height: min(70dvh, 780px); position: relative; touch-action: pan-y; }
+.viewerImage img { object-fit: contain; }
+.viewerAdmin { font-size: 11px; color: #d0d0d0; }
+.viewerAdmin summary { cursor: pointer; width: max-content; }
+.viewerAdmin button { min-height: 44px; text-decoration: underline; }
+@media (max-width: 560px) {
+  .cover { min-height: max(780px, 100svh); padding-bottom: 70px; }
+  .portrait { margin-top: clamp(110px, 15.3svh, 136px); }
+  .folio { top: clamp(312px, 44svh, 380px); }
+  .note { margin-top: clamp(190px, 26svh, 230px); }
+  .note blockquote { margin-top: 27px; }
+}
+@media (max-width: 500px) {
+  .grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}

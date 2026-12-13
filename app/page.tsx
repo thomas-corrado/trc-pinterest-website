@@ -1,254 +1,203 @@
 "use client";
 
-import React, { useState, useEffect, useRef, useCallback } from "react";
+import { useEffect, useRef, useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
+import styles from "./home.module.css";
+
+const portrait = "https://oq7qsgluzwxwwu7c.public.blob.vercel-storage.com/1793938261434-IMG_9308.webp";
+const number = (n: number) => String(n).padStart(3, "0");
+const frameLabel = (url: string, index: number) =>
+  /trc-pinterest-19(?:[.-]|$)/i.test(url) ? "Black-and-white portrait" :
+  `Frame ${number(index + 1)}`;
 
 export default function Home() {
   const [images, setImages] = useState<string[]>([]);
-  const [quote, setQuote] = useState<string>("");
-  const [modalOpen, setModalOpen] = useState(false);
-  const [modalIndex, setModalIndex] = useState<number | null>(null);
-  const audioRef = useRef<HTMLAudioElement>(null);
-  const swipeStartX = useRef<number | null>(null);
+  const [galleryState, setGalleryState] = useState<"loading" | "ready" | "error">("loading");
+  const [attempt, setAttempt] = useState(0);
+  const [active, setActive] = useState<number | null>(null);
+  const [song, setSong] = useState("");
+  const [playing, setPlaying] = useState(false);
+  const [audioError, setAudioError] = useState(false);
+  const [deleteMessage, setDeleteMessage] = useState("");
+  const [deleting, setDeleting] = useState(false);
+  const dialog = useRef<HTMLDialogElement>(null);
+  const audio = useRef<HTMLAudioElement>(null);
+  const trigger = useRef<HTMLButtonElement | null>(null);
+  const swipeStart = useRef<number | null>(null);
+  const status = active === null ? "" : `${number(active + 1)} / ${number(images.length)}`;
 
   useEffect(() => {
-    // Moving this inside satisfies the dependency checker completely
-    const quotes = [
-      `“‘It’s all completely perfect,’ the story will say. ‘It’s just like it is in the pictures.’”\n- Vincenzo Latronico, Perfection`,
-    ];
-
-    fetch("/api/images")
-      .then((res) => res.json())
-      .then((data) => {
-        if (Array.isArray(data)) {
-          setImages(data);
-        } else {
-          console.error("Expected array from images API, got:", data);
-        }
+    const controller = new AbortController();
+    fetch("/api/images", { signal: controller.signal })
+      .then(async (res) => {
+        if (!res.ok) throw new Error("Gallery unavailable");
+        const data: unknown = await res.json();
+        if (!Array.isArray(data)) throw new Error("Gallery unavailable");
+        setImages([...new Set(data.filter((item): item is string => typeof item === "string"))]);
+        setGalleryState("ready");
       })
-      .catch((err) => console.error("Error loading images:", err));
+      .catch(() => { if (!controller.signal.aborted) setGalleryState("error"); });
+    return () => controller.abort();
+  }, [attempt]);
 
-    fetch("/api/songs")
+  useEffect(() => {
+    const controller = new AbortController();
+    fetch("/api/songs", { signal: controller.signal })
       .then((res) => res.json())
-      .then((data) => {
-        if (data.song && audioRef.current) {
-          audioRef.current.src = data.song;
-          audioRef.current.play().catch((err) => {
-            console.warn(
-              "Autoplay blocked by browser. Waiting for explicit user click:",
-              err,
-            );
-          });
-        }
-      })
-      .catch((err) => console.error("Error loading sync soundtrack:", err));
+      .then((data) => { if (typeof data.song === "string") setSong(data.song); })
+      .catch(() => { if (!controller.signal.aborted) setAudioError(true); });
+    return () => controller.abort();
+  }, []);
 
-    setQuote(quotes[Math.floor(Math.random() * quotes.length)]);
-  }, []); // Empty dependency array is perfectly safe now
+  const isOpen = active !== null;
+  useEffect(() => {
+    const current = dialog.current;
+    if (isOpen && current && !current.open) current.showModal();
+  }, [isOpen]);
 
-  // Navigation handlers
-  const openModal = (index: number) => {
-    setModalIndex(index);
-    setModalOpen(true);
-  };
+  function openFrame(index: number, opener: HTMLButtonElement) {
+    trigger.current = opener;
+    setDeleteMessage("");
+    setActive(index);
+  }
 
-  const closeModal = () => {
-    setModalOpen(false);
-    setModalIndex(null);
-  };
+  function move(delta: number) {
+    setDeleteMessage("");
+    setActive((index) => index === null ? null : Math.max(0, Math.min(images.length - 1, index + delta)));
+  }
 
-  const showPrev = useCallback(() => {
-    if (modalIndex !== null && modalIndex > 0) setModalIndex(modalIndex - 1);
-  }, [modalIndex]);
-
-  const showNext = useCallback(() => {
-    if (modalIndex !== null && modalIndex < images.length - 1)
-      setModalIndex(modalIndex + 1);
-  }, [modalIndex, images.length]);
-
-  const handleDelete = async (url: string) => {
-    const password = prompt("Enter admin password to delete this image:");
-    if (!password) return;
-
-    if (confirm("Are you sure you want to permanently delete this photo?")) {
-      try {
-        const res = await fetch("/api/images/delete", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ url, secretToken: password }),
-        });
-
-        if (res.ok) {
-          setImages((prev) => prev.filter((img) => img !== url));
-          closeModal();
-          alert("Photo successfully deleted.");
-        } else {
-          alert("Incorrect password or deletion failed.");
-        }
-      } catch (err) {
-        console.error("Error deleting image:", err);
-        alert("An error occurred while deleting.");
-      }
+  async function toggleSound() {
+    const player = audio.current;
+    if (!player || !song) return;
+    if (!player.paused) {
+      player.pause();
+      return;
     }
-  };
+    try {
+      setAudioError(false);
+      await player.play();
+    } catch {
+      setAudioError(true);
+    }
+  }
 
-  // Modal keyboard listeners
-  useEffect(() => {
-    if (!modalOpen) return;
-    const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.key === "Escape") closeModal();
-      if (e.key === "ArrowLeft") showPrev();
-      if (e.key === "ArrowRight") showNext();
-    };
-    window.addEventListener("keydown", handleKeyDown);
-    return () => window.removeEventListener("keydown", handleKeyDown);
-  }, [modalOpen, modalIndex, showNext, showPrev]); // FIX: Added missing dependencies here
+  async function deleteFrame() {
+    if (active === null || deleting) return;
+    const url = images[active];
+    const password = window.prompt("Enter admin password to delete this image:");
+    if (!password || !window.confirm("Permanently delete this photo?")) return;
+    setDeleting(true);
+    setDeleteMessage("");
+    try {
+      const res = await fetch("/api/images/delete", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ url, secretToken: password }),
+      });
+      if (!res.ok) throw new Error("Couldn’t delete this image.");
+      dialog.current?.close();
+      setImages((previous) => previous.filter((img) => img !== url));
+    } catch {
+      setDeleteMessage("Couldn’t delete this image.");
+    } finally {
+      setDeleting(false);
+    }
+  }
 
   return (
-    <>
-      {/* Header Display */}
-      <div className="w-screen max-w-full flex flex-col items-center mt-4 mb-0">
-        <div className="flex flex-col items-center w-full">
-          <p className="text-left text-gray-700 text-l max-w-3xl mx-4 whitespace-pre-line font-mono">
-            {quote}
-          </p>
+    <main id="top" className={styles.page}>
+      <section className={styles.cover} aria-labelledby="cover-title">
+        <header className={styles.imprint}><a href="#top" aria-label="trc, top">trc</a></header>
+
+        <div className={styles.portrait}>
+          <Image src={portrait} alt="Portrait in a blue shirt beneath palm trees" fill priority
+            sizes="(max-width: 450px) 125px, 176px" />
         </div>
-      </div>
 
-      {/* Persistent Audio Loop Structure */}
-      <audio ref={audioRef} loop />
-
-      {/* Global Manual Music Deck */}
-      <div className="fixed bottom-4 right-4 z-50 flex gap-2">
-        <Link
-          href="/ipod"
-          className="px-4 py-2 bg-gray-800 text-white rounded-md font-mono text-xs shadow-md transition hover:bg-gray-700"
-        >
-          Open iPod
-        </Link>
-        <button
-          onClick={() => audioRef.current?.play()}
-          className="px-4 py-2 bg-green-500 text-white rounded-md font-mono text-xs shadow-md transition hover:bg-green-600"
-        >
-          Play Music
-        </button>
-        <button
-          onClick={() => audioRef.current?.pause()}
-          className="px-4 py-2 bg-red-500 text-white rounded-md font-mono text-xs shadow-md transition hover:bg-red-600"
-        >
-          Pause Music
-        </button>
-      </div>
-
-      {/* Grid Canvas */}
-      <div className="grid grid-cols-3 gap-[1px] pt-4 px-[1px] pb-[3px] max-w-4xl mx-auto">
-        {images.map((src, index) => (
-          <div
-            key={src}
-            className="aspect-[2/3] overflow-hidden cursor-pointer relative bg-gray-100"
-            onClick={() => openModal(index)}
-          >
-            <Image
-              src={src}
-              alt={`Grid Image ${index + 1}`}
-              fill
-              sizes="(max-width: 768px) 33vw, (max-width: 1200px) 25vw, 20vw"
-              className="object-cover active:opacity-80 transition-opacity"
-              priority={index < 6}
-            />
-            {index === 0 && (
-              <div className="absolute top-0 left-0 bg-black bg-opacity-60 text-white p-1 m-1 text-[10px] font-mono rounded z-10">
-                click me :)
-              </div>
-            )}
-          </div>
-        ))}
-      </div>
-
-      {/* Dynamic Pop-out Lightbox */}
-      {modalOpen && modalIndex !== null && (
-        <div
-          className="fixed inset-0 z-50 flex flex-col items-center justify-center bg-black"
-          onClick={closeModal}
-        >
-          {/* Controls Bar */}
-          <div className="absolute top-0 w-full flex justify-between items-center px-4 py-4 text-white font-mono text-sm z-10 bg-gradient-to-b from-black/50 to-transparent">
-            <span>
-              {modalIndex + 1} / {images.length}
-            </span>
-
-            <div className="flex items-center gap-4">
-              <button
-                onClick={(e) => {
-                  e.stopPropagation(); // Block closing action triggers up the component tree
-                  handleDelete(images[modalIndex]);
-                }}
-                className="text-xs bg-red-600/80 hover:bg-red-600 px-3 py-1 rounded text-white font-mono transition"
-              >
-                Delete
-              </button>
-
-              <button
-                onClick={closeModal}
-                className="text-2xl font-sans p-1 leading-none hover:text-gray-300"
-              >
-                &#10005;
-              </button>
-            </div>
-          </div>
-
-          {/* Interactive Core Module */}
-          <div
-            className="relative w-full max-w-2xl flex flex-col items-center justify-center px-2"
-            onClick={(e) => e.stopPropagation()}
-            onTouchStart={(e) => {
-              if (e.touches.length === 1) {
-                swipeStartX.current = e.touches[0].clientX;
-              }
-            }}
-            onTouchEnd={(e) => {
-              if (swipeStartX.current === null) return;
-              const endX = e.changedTouches[0].clientX;
-              const diff = endX - swipeStartX.current;
-              swipeStartX.current = null;
-              if (Math.abs(diff) > 50) {
-                if (diff > 0) showPrev();
-                else showNext();
-              }
-            }}
-          >
-            <div className="relative w-full h-[75vh] flex items-center justify-center">
-              <Image
-                src={images[modalIndex]}
-                alt={`Large View Image ${modalIndex + 1}`}
-                fill
-                sizes="(max-width: 1200px) 100vw, 800px"
-                className="object-contain select-none"
-                priority
-              />
-            </div>
-
-            {/* Pagination Controls */}
-            <div className="flex items-center justify-center gap-6 mt-6 w-full z-10">
-              <button
-                onClick={showPrev}
-                disabled={modalIndex === 0}
-                className="px-4 py-2 bg-neutral-900 text-white border border-neutral-800 disabled:opacity-30 rounded-full hover:bg-neutral-800 font-mono transition"
-              >
-                &#8592; Prev
-              </button>
-              <button
-                onClick={showNext}
-                disabled={modalIndex === images.length - 1}
-                className="px-4 py-2 bg-neutral-900 text-white border border-neutral-800 disabled:opacity-30 rounded-full hover:bg-neutral-800 font-mono transition"
-              >
-                Next &#8594;
-              </button>
-            </div>
-          </div>
+        <div className={styles.folio}>
+          <a href="#photos">visual diary</a>
+          <span aria-hidden="true">(1)</span>
         </div>
-      )}
-    </>
+
+        <div className={styles.note}>
+          <h1 id="cover-title"><span>name : tommy</span><span>based : chicago</span></h1>
+          <blockquote>
+            <p>“‘It’s all completely perfect,’ the story will say. ‘It’s just like it is in the pictures.’”</p>
+            <cite>Vincenzo Latronico, <i>Perfection</i></cite>
+          </blockquote>
+        </div>
+      </section>
+
+      <section id="photos" className={styles.archive} aria-labelledby="archive-title">
+        <div className={styles.archiveHeader}>
+          <h2 id="archive-title">photos</h2>
+          <span aria-hidden="true">(2)</span>
+        </div>
+        {galleryState === "loading" && <p className={styles.notice} role="status">Loading photos…</p>}
+        {galleryState === "error" && <p className={styles.notice} role="status">Couldn’t load the photos. <button type="button" onClick={() => { setGalleryState("loading"); setAttempt((value) => value + 1); }}>Try again</button></p>}
+        {galleryState === "ready" && !images.length && <p className={styles.notice}>No photos yet.</p>}
+        <div className={styles.grid}>
+          {images.map((src, index) => (
+            <button key={src} type="button" className={styles.tile} onClick={(event) => openFrame(index, event.currentTarget)} aria-label={`Open ${frameLabel(src, index)}`}>
+              <Image src={src} alt={frameLabel(src, index)} fill sizes="(max-width: 500px) 50vw, (max-width: 900px) 33vw, 290px" />
+            </button>
+          ))}
+        </div>
+        <footer className={styles.footer}>
+          <a href="#top">back to top</a>
+          <div className={styles.sound}>
+            <Link href="/ipod">iPod</Link>
+            <audio ref={audio} src={song || undefined} preload="none" loop onPlay={() => setPlaying(true)} onPause={() => setPlaying(false)} onError={() => setAudioError(true)} />
+            <button type="button" onClick={toggleSound} disabled={!song} aria-pressed={playing}>sound {playing ? "on" : "off"}</button>
+            {audioError && <span role="status">Audio unavailable</span>}
+          </div>
+        </footer>
+      </section>
+
+      <dialog
+        ref={dialog}
+        className={styles.viewer}
+        aria-label="Photo viewer"
+        onClose={() => { setActive(null); trigger.current?.focus(); }}
+        onClick={(event) => { if (event.target === event.currentTarget) event.currentTarget.close(); }}
+        onKeyDown={(event) => {
+          if (event.key === "ArrowLeft" || event.key === "ArrowRight") {
+            event.preventDefault();
+            move(event.key === "ArrowLeft" ? -1 : 1);
+          }
+        }}
+      >
+        {active !== null && images[active] && (
+          <div className={styles.viewerContent}>
+            <div className={styles.viewerBar}>
+              <span aria-live="polite">{status}</span>
+              <button type="button" autoFocus onClick={() => dialog.current?.close()} aria-label="Close photo viewer">Close <span aria-hidden="true">×</span></button>
+            </div>
+            <div className={styles.viewerImage}
+              onTouchStart={(event) => { swipeStart.current = event.touches.length === 1 ? event.touches[0].clientX : null; }}
+              onTouchCancel={() => { swipeStart.current = null; }}
+              onTouchEnd={(event) => {
+                const previous = swipeStart.current;
+                swipeStart.current = null;
+                if (previous === null) return;
+                const diff = event.changedTouches[0].clientX - previous;
+                if (Math.abs(diff) > 50) move(diff < 0 ? 1 : -1);
+              }}>
+              <Image src={images[active]} alt={frameLabel(images[active], active)} fill sizes="(max-width: 900px) 95vw, 900px" />
+            </div>
+            <div className={styles.viewerControls}>
+              <button type="button" onClick={() => move(-1)} disabled={deleting || active === 0}>← Previous</button>
+              <button type="button" onClick={() => move(1)} disabled={deleting || active === images.length - 1}>Next →</button>
+            </div>
+            <details className={styles.viewerAdmin}>
+              <summary>Admin</summary>
+              <button type="button" onClick={deleteFrame} disabled={deleting}>{deleting ? "Deleting…" : "Delete photo"}</button>
+              {deleteMessage && <p role="status">{deleteMessage}</p>}
+            </details>
+          </div>
+        )}
+      </dialog>
+    </main>
   );
 }

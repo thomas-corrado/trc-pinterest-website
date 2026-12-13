@@ -8,7 +8,7 @@
   background:
     radial-gradient(ellipse at 50% 43%, rgba(255, 255, 255, 0.96), transparent 49%),
     linear-gradient(145deg, #f1f2f4 0%, #e3e5e8 52%, #d7d9de 100%);
-  font-family: Arial, Helvetica, sans-serif;
+  font-family: var(--diary-font);
 }
 
 .ipod-page-header {
@@ -22,7 +22,6 @@
   gap: 7px;
   align-items: center;
   color: #777b80;
-  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;
   font-size: 12px;
   text-decoration: none;
   transition: color 160ms ease;
@@ -44,7 +43,6 @@
 .ipod-page-header h1 {
   margin: 0;
   color: #30343a;
-  font-family: Georgia, "Times New Roman", serif;
   font-size: clamp(22px, 5vw, 29px);
   font-weight: 400;
   letter-spacing: -0.035em;
@@ -347,7 +345,6 @@
   top: 10%;
   left: 8%;
   color: #343650;
-  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;
   font-size: clamp(11px, 3vw, 18px);
   font-weight: 700;
   line-height: 0.9;

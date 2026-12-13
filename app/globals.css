@@ -2,7 +2,6 @@
 @tailwind components;
 @tailwind utilities;
 
-/* Note: .masonry-container and .masonry-item custom styles have been removed. 
-  The row-first alignment and ultra-tight 2px margins are now safely generated 
-  directly via Tailwind utility tags in the main code component.
-*/
+:root {
+  --diary-font: theme("fontFamily.mono");
+}

@@ -36,6 +36,10 @@
   position: absolute;
   top: 9px;
   left: var(--edge);
+  right: var(--edge);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
   font-size: 11px;
   line-height: 1;
 }
@@ -92,14 +96,6 @@
   margin: 0 auto;
   scroll-margin-top: 15px;
 }
-.archiveHeader {
-  display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  margin-bottom: 12px;
-  font-size: 11px;
-}
-.archiveHeader h2 { font: inherit; }
 .grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 2px; }
 .tile {
   display: block;
@@ -119,7 +115,10 @@
   padding-top: 13px;
   font-size: 11px;
 }
-.sound { display: flex; flex-wrap: wrap; align-items: center; gap: 0 18px; }
+.sound { position: relative; display: flex; align-items: center; gap: 18px; }
+.sound button { min-height: 44px; }
+.sound button:hover { text-decoration: underline; text-underline-offset: 3px; }
+.soundError { position: absolute; right: 0; top: 100%; white-space: nowrap; }
 .footer :is(button, a) { min-height: 44px; }
 .footer a { display: inline-flex; align-items: center; }
 .sound button:disabled { opacity: .5; }

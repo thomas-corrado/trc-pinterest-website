@@ -108,7 +108,15 @@ export default function Home() {
   return (
     <main id="top" className={styles.page}>
       <section className={styles.cover} aria-labelledby="cover-title">
-        <header className={styles.imprint}><a href="#top" aria-label="trc, top">trc</a></header>
+        <header className={styles.imprint}>
+          <a href="#top" aria-label="trc, top">trc</a>
+          <nav className={styles.sound} aria-label="Music">
+            <audio ref={audio} src={song || undefined} preload="none" loop onPlay={() => setPlaying(true)} onPause={() => setPlaying(false)} onError={() => setAudioError(true)} />
+            <button type="button" onClick={toggleSound} disabled={!song}>{playing ? "Pause Music" : "Play Music"}</button>
+            <Link href="/ipod">iPod</Link>
+            {audioError && <span className={styles.soundError} role="status">Audio unavailable</span>}
+          </nav>
+        </header>
 
         <div className={styles.portrait}>
           <Image src={portrait} alt="Portrait in a blue shirt beneath palm trees" fill priority
@@ -130,10 +138,7 @@ export default function Home() {
       </section>
 
       <section id="photos" className={styles.archive} aria-labelledby="archive-title">
-        <div className={styles.archiveHeader}>
-          <h2 id="archive-title">photos</h2>
-          <span aria-hidden="true">(2)</span>
-        </div>
+        <h2 id="archive-title" className="sr-only">Photos</h2>
         {galleryState === "loading" && <p className={styles.notice} role="status">Loading photos…</p>}
         {galleryState === "error" && <p className={styles.notice} role="status">Couldn’t load the photos. <button type="button" onClick={() => { setGalleryState("loading"); setAttempt((value) => value + 1); }}>Try again</button></p>}
         {galleryState === "ready" && !images.length && <p className={styles.notice}>No photos yet.</p>}
@@ -146,12 +151,6 @@ export default function Home() {
         </div>
         <footer className={styles.footer}>
           <a href="#top">back to top</a>
-          <div className={styles.sound}>
-            <Link href="/ipod">iPod</Link>
-            <audio ref={audio} src={song || undefined} preload="none" loop onPlay={() => setPlaying(true)} onPause={() => setPlaying(false)} onError={() => setAudioError(true)} />
-            <button type="button" onClick={toggleSound} disabled={!song} aria-pressed={playing}>sound {playing ? "on" : "off"}</button>
-            {audioError && <span role="status">Audio unavailable</span>}
-          </div>
         </footer>
       </section>
 

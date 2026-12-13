@@ -119,7 +119,7 @@ export default function Home() {
         </header>
 
         <div className={styles.portrait}>
-          <Image src={portrait} alt="Portrait in a blue shirt beneath palm trees" fill priority
+          <Image src={portrait} alt="Black-and-white portrait beneath palm trees" fill priority
             sizes="(max-width: 450px) 125px, 176px" />
         </div>
 

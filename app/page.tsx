@@ -5,7 +5,7 @@ import Image from "next/image";
 import Link from "next/link";
 import styles from "./home.module.css";
 
-const portrait = "https://oq7qsgluzwxwwu7c.public.blob.vercel-storage.com/1793938261434-IMG_9308.webp";
+const portrait = "/cover/night-portrait.png";
 const number = (n: number) => String(n).padStart(3, "0");
 const frameLabel = (url: string, index: number) =>
   /trc-pinterest-19(?:[.-]|$)/i.test(url) ? "Black-and-white portrait" :
@@ -118,14 +118,11 @@ export default function Home() {
           </nav>
         </header>
 
-        <div className={styles.portrait}>
-          <Image src={portrait} alt="Black-and-white portrait beneath palm trees" fill priority
-            sizes="(max-width: 450px) 125px, 176px" />
-        </div>
-
-        <div className={styles.folio}>
-          <a href="#photos">visual diary</a>
-          <span aria-hidden="true">(1)</span>
+        <div className={styles.portraitSlot}>
+          <div className={styles.portrait}>
+            <Image src={portrait} alt="Black-and-white portrait at night by the water" fill priority
+              sizes="(max-width: 540px) 173px, (max-width: 754px) 32vw, 241px" />
+          </div>
         </div>
 
         <div className={styles.note}>

@@ -24,32 +24,26 @@
   font-size: 11px;
   line-height: 1;
 }
-.imprint a, .folio a { display: inline-flex; align-items: center; min-height: 44px; }
-.imprint a:hover, .folio a:hover, .footer a:hover, .footer button:hover { text-decoration: underline; text-underline-offset: 3px; }
+.imprint a { display: inline-flex; align-items: center; min-height: 44px; }
+.imprint a:hover, .footer a:hover, .footer button:hover { text-decoration: underline; text-underline-offset: 3px; }
+.portraitSlot {
+  display: grid;
+  place-items: center;
+  height: clamp(164px, 29.3333vw, 229.3333px);
+  margin-top: clamp(105px, 14.6svh, 151px);
+}
 .portrait {
   position: relative;
   overflow: hidden;
-  width: clamp(123px, 22vw, 172px);
-  aspect-ratio: 3 / 4;
-  margin: clamp(105px, 14.6svh, 151px) auto 0;
+  width: min(100%, clamp(173px, 32vw, 241px));
+  aspect-ratio: 640 / 424;
   border: 1px solid #494949;
-  background: #e0e0df;
+  background: #161615;
   box-shadow: 2px 3px 5px #0003;
 }
 .portrait img {
   object-fit: contain;
   filter: grayscale(1);
-}
-.folio {
-  position: absolute;
-  left: var(--edge);
-  right: var(--edge);
-  top: clamp(352px, 45.2svh, 459px);
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  font-size: 11px;
-  line-height: 1;
 }
 .note {
   width: min(100%, 315px);
@@ -133,8 +127,7 @@
 .viewerAdmin button { min-height: 44px; text-decoration: underline; }
 @media (max-width: 560px) {
   .cover { min-height: max(780px, 100svh); padding-bottom: 70px; }
-  .portrait { margin-top: clamp(110px, 15.3svh, 136px); }
-  .folio { top: clamp(312px, 44svh, 380px); }
+  .portraitSlot { margin-top: clamp(110px, 15.3svh, 136px); }
   .note { margin-top: clamp(190px, 26svh, 230px); }
   .note blockquote { margin-top: 27px; }
 }
